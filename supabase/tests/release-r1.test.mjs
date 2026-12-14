@@ -113,7 +113,7 @@ test("R2: faktisk UtkastPage bevarer tekst/fakta og mottaker fra eldre brev",asy
  const page=last("src/app/(app)/krav/[id]/utkast/page.tsx",{"@/lib/supabase/server":{createClient:async()=>db},"@/lib/plan":{harPluss:async()=>true},"next/navigation":{notFound(){throw Error("404");},redirect(){throw Error("AUTH");}},"@/components/ui":{Skjermramme:()=>null},"@/components/ui/Toppstripe":{Toppstripe:()=>null},"@/components/NavLenke":{NavLenke:()=>null},"./UtkastFlyt":{UtkastFlyt:Flyt}}).default;
  const vind=(node)=>{if(!node||typeof node!=="object")return null;if(node.type===Flyt)return node.props;for(const c of [node.props?.children].flat(Infinity)){const f=vind(c);if(f)return f;}return null;};
  const props=vind(await page({params:Promise.resolve({id:"sak-a"}),searchParams:Promise.resolve({utkast:"utkast-a",brev:"brev-b",manedsbelop:"1"})}));
- assert.equal(props.brevId,"brev-a");assert.equal(props.avsender,"A");assert.equal(props.avsenderEpost,"a@example.invalid");assert.equal(props.lagret.innhold,lagret.innhold);assert.deepEqual(props.lagret.vakt_fakta,fakta);assert.equal(props.avdrag,null);
+ assert.equal(props.brevId,"brev-a");assert.equal(props.avsender,"A");assert.equal(props.avsenderEpost,"a@example.invalid");assert.equal(props.lagret.innhold,lagret.innhold);assert.deepEqual(props.lagret.vakt_fakta,fakta);assert.equal(props.manedsbelopStart,null);
  brev.splice(1,1);
  assert.equal(vind(await page({params:Promise.resolve({id:"sak-a"}),searchParams:Promise.resolve({utkast:"utkast-a",brev:"brev-b"})})),null);
 });

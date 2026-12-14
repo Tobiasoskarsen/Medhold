@@ -69,7 +69,7 @@ export function TidslinjeHendelse({
         {node ? (
           node
         ) : variant === "funn" ? (
-          <span className="mt-0.5 size-3.5 rounded-full border-2 border-dom-rod bg-bakgrunn" />
+          <span className="mt-0.5 size-3.5 rounded-full border-2 border-finding bg-bakgrunn" />
         ) : variant === "venter" ? (
           <span className="mt-0.5 size-3.5 rounded-full border-2 border-dashed border-dempet bg-bakgrunn" />
         ) : fremhevet ? (

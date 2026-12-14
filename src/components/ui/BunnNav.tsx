@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { NavLenke as Link } from "@/components/NavLenke";
 import { usePathname } from "next/navigation";
 import { m } from "motion/react";
-import { Plus } from "lucide-react";
+import { Folder, Plus } from "lucide-react";
 import { haptikk } from "@/lib/haptikk";
 import { INDIKATOR_FJAER } from "@/lib/bevegelse";
 
@@ -30,15 +30,8 @@ function HjemIkon({ className }: IkonProps) {
   );
 }
 
-/** Appens Trapp-motiv som et lite, statisk bunnnav-ikon (ny bunnnav-mockup). */
 function SakerIkon({ className }: IkonProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="3" y="14" width="4" height="7" rx="1" fill="currentColor" opacity=".55" />
-      <rect x="10" y="9" width="4" height="12" rx="1" fill="currentColor" opacity=".8" />
-      <rect x="17" y="4" width="4" height="17" rx="1" fill="currentColor" />
-    </svg>
-  );
+  return <Folder className={className} strokeWidth={2} aria-hidden />;
 }
 
 type NavPunkt = {
@@ -141,13 +134,17 @@ export function BunnNav() {
     };
   }, []);
 
+  // Fokusert flyt: svarskjermen har ingen meny. (Legg til brev og
+  // gjennomgangen ligger utenfor denne rammen og har den aldri.)
+  if (/^\/krav\/[^/]+\/utkast$/.test(pathname)) return null;
+
   return (
     <nav aria-label="Hovednavigasjon"
-      className={`fixed inset-x-0 bottom-0 z-10 border-t border-nav-kant bg-nav-bg/90 pb-[var(--nav-luft)] backdrop-blur-md transition-[transform,opacity] duration-200 ${
+      className={`fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[430px] border-t border-nav-kant bg-nav-bg/90 pb-[var(--nav-luft)] backdrop-blur-md transition-[transform,opacity] duration-200 ${
         skrivFokus ? "pointer-events-none translate-y-full opacity-0" : ""
       }`}
     >
-      <div className="mx-auto max-w-[480px]">
+      <div>
         <div className="grid min-h-[var(--nav-hoyde)] grid-cols-3 items-center px-2">
           {venstre.map((punkt) => (
             <NavPunktKnapp key={punkt.href} punkt={punkt} aktiv={erAktiv(pathname, punkt)} />

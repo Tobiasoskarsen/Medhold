@@ -73,7 +73,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-bakgrunn text-blekk">
         <script dangerouslySetInnerHTML={{ __html: TEMA_SKRIPT }} />
-        {children}
+        {/* Én mobilbredde overalt, sentrert på store skjermer. */}
+        <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

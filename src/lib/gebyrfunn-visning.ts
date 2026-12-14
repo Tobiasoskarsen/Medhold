@@ -66,7 +66,7 @@ export function ukjentPille(forklaring: string): string {
 export const VURDERING_PILL: Record<Vurdering, { klasse: string; tekst: (l: LinjeResultat) => string }> = {
   innenfor: { klasse: "bg-trygg/10 text-trygg", tekst: () => "Innenfor" },
   over: {
-    klasse: "bg-dom-rod-bg text-dom-rod",
+    klasse: "bg-finding-bg text-finding",
     tekst: (l) => (l.differanse !== null ? `${kr(l.differanse)} kr for mye` : "For høyt"),
   },
   mulig_over: { klasse: "bg-varsel-bg text-varsel-tekst", tekst: () => "Kan være for høyt" },
@@ -115,15 +115,10 @@ export function gebyrsjekkSetning(linjer: LinjeResultat[]): string {
 /** Teksten i sumfunnkortet (Del B.2). Ordrett fra arbeidsordren. */
 export function sumavvikTekst(s: Sumavvik): { etikett: string; tall: string; tekst: string } {
   return {
-    etikett: "Beløpskontroll",
+    etikett: "Mulig feil",
     tall: `${kr(s.differanse)} kr uten forklaring`,
     tekst: `Brevet krever ${kr(s.total)} kr, men hovedstol og kostnader blir ${kr(s.sum)} kr. Be kreditor forklare differansen før du betaler den.`,
   };
-}
-
-/** Kort linje på Hjem under gebyrlinjen (Del B.2). */
-export function sumavvikLinje(s: Sumavvik): string {
-  return `Beløpskontroll: ${kr(s.differanse)} kr uten forklaring`;
 }
 
 /** Nøytral setning når linjene blir MER enn totalen (Del B.3). Ikke et funn. */

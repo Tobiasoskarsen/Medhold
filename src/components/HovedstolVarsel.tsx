@@ -37,13 +37,13 @@ export function HovedstolVarsel({
     <div className={`flex items-start gap-3 p-4 ${className}`}>
       <span
         aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-liten bg-dom-rod-bg text-dom-rod"
+        className="flex size-9 shrink-0 items-center justify-center rounded-liten bg-finding-bg text-finding"
       >
         <TriangleAlert className="size-[18px]" strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
-      <p className="radtekst font-medium">Hovedstolendring</p>
-      <p className="mt-0.5 text-[17px] font-bold leading-tight tracking-[-0.01em] text-dom-rod">
+      <p className="radtekst font-medium">Mulig feil</p>
+      <p className="mt-0.5 text-[17px] font-bold leading-tight tracking-[-0.01em] text-finding">
         Hovedstolen er endret
       </p>
       <p className="mt-1 text-hjelp leading-[1.4] text-blekk">

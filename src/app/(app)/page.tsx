@@ -11,22 +11,24 @@ import {
 } from "@/components/ui";
 import { ChevronRight } from "lucide-react";
 import { HjelpKnapp } from "./HjelpKnapp";
-import { KreditorAvatar } from "@/components/KreditorAvatar";
-import { dagerTil, formaterDagManed, formaterTallDato, idagOslo } from "@/lib/dato";
-import { erHastende, erGammeltBrev, fristChipTekst } from "@/lib/frist";
-import { formaterBelop } from "@/lib/format";
-import { STADIUM_ETIKETT, stotterUtkast, type Stadium } from "@/lib/gjeld";
+import { SaksRad } from "@/components/SaksRad";
+import { formaterDagManed, idagOslo } from "@/lib/dato";
+import { leggTilDager, stotterUtkast, type Stadium } from "@/lib/gjeld";
 import type { SakStatus, SakUtfall } from "@/lib/types";
 import { ProfilKnapp } from "@/components/ProfilKnapp";
 import { initialerFra } from "@/lib/tint";
-import { sumavvikFra } from "@/lib/sumkontroll";
-import { muligAvvikTotal, nyesteBrevPerSak, utestaaendeTotal } from "@/lib/oversikt";
-import { kanViseSeier, rangerSaker, relevantFrist } from "@/lib/prioritet";
-import { kr, sumavvikLinje } from "@/lib/gebyrfunn-visning";
 import {
+  muligAvvikTotal,
+  nyesteBrevPerSak,
+  saksGrupper,
+  saksMerker,
+  utestaaendeTotal,
+} from "@/lib/oversikt";
+import { kanViseSeier, rangerSaker, relevantFrist } from "@/lib/prioritet";
+import {
+  OPPFOLGING_DAGER_GRENSE,
   dagerTilOppfolging,
   oppfolgingTilstand,
-  type OppfolgingTilstand,
 } from "@/lib/oppfolging";
 
 type SakKobling = {
@@ -37,6 +39,7 @@ type SakKobling = {
   stadium: Stadium | null;
   status: SakStatus;
   utfall?: SakUtfall | null;
+  hovedstol_avvik?: unknown[] | null;
 };
 
 type AapenFrist = {
@@ -50,66 +53,8 @@ type AapenFrist = {
 
 const ANDRE_SAKER_MAKS = 3;
 
-function stor(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-/**
- * Ventetid som synlig aktivitet (§5), kortform på Hjem sitt heltekort. Er
- * e-postpåminnelser av, loves ingen e-post appen ikke sender.
- */
-function oppfolgingTekstKort(
-  tilstand: OppfolgingTilstand,
-  varslerPa: boolean,
-): string {
-  switch (tilstand.type) {
-    case "kommer":
-      return varslerPa
-        ? `Påminnelse om ${tilstand.dager} dager`
-        : `Følg opp selv om ${tilstand.dager} dager`;
-    case "i_dag":
-      return varslerPa ? "Påminnelse i dag" : "Følg opp selv i dag";
-    case "sendt":
-      return "Påminnelsen er sendt";
-    case "na":
-      return varslerPa ? "Påminnelse på vei" : "Følg opp selv nå";
-  }
-}
 
 const navnPa = (x: SakKobling) => x.kreditor ?? x.tittel;
-
-/** Navn, én statuslinje og beløp: raden i heltekortet (R8). */
-function SakRad({
-  sak: x,
-  status,
-  hastende = false,
-  gull = false,
-}: {
-  sak: SakKobling;
-  status: string;
-  hastende?: boolean;
-  gull?: boolean;
-}) {
-  const belop = formaterBelop(x.belop_totalt);
-  return (
-    <div className="flex items-center gap-3">
-      <KreditorAvatar navn={navnPa(x)} className="size-12 text-[18px]" />
-      <span className="min-w-0 flex-1">
-        <span className="block line-clamp-2 text-[17px] font-semibold text-helt-tekst">{navnPa(x)}</span>
-        <span
-          className={`block text-[14px] ${
-            gull ? "font-semibold text-gull" : hastende ? "font-semibold text-dom-rod" : "text-helt-dempet"
-          }`}
-        >
-          {status}
-        </span>
-      </span>
-      {belop && (
-        <span className="shrink-0 text-[17px] font-bold tabular-nums text-helt-tekst">{belop} kr</span>
-      )}
-    </div>
-  );
-}
 
 export default async function HjemPage() {
   const supabase = await createClient();
@@ -128,7 +73,7 @@ export default async function HjemPage() {
       supabase
         .from("saker")
         .select(
-          "id, kreditor, tittel, belop_totalt, stadium, status, utfall, sist_endret",
+          "id, kreditor, tittel, belop_totalt, stadium, status, utfall, sist_endret, hovedstol_avvik",
         )
         .order("sist_endret", { ascending: false }),
       supabase
@@ -162,19 +107,7 @@ export default async function HjemPage() {
   const harKrav = saker.length > 0;
   const aktiveSaker = saker.filter((s) => s.status !== "fullfort");
 
-  // Gamle brev (MEDHOLD_SIKKERHET_ARBEIDSORDRE §C.2): en utløpt frist fra et
-  // brev over 45 dager gammelt er historikk — ingen «En frist har gått ut» og
-  // ingen rød «Frist utløpt»-chip. Fristens EGET brev avgjør (brev_id).
   const idag = idagOslo();
-  const brevDatoPerId = new Map<string, string>();
-  const gammeltPerBrev = new Map<string, boolean>();
-  for (const b of brevData ?? []) {
-    const brevdato = (b.brevdato as string | null) ?? null;
-    brevDatoPerId.set(b.id, brevdato ?? b.opprettet.slice(0, 10));
-    gammeltPerBrev.set(b.id, erGammeltBrev(brevdato, b.opprettet, idag));
-  }
-  const fraGammeltBrev = (f: AapenFrist) =>
-    !!f.brev_id && (gammeltPerBrev.get(f.brev_id) ?? false);
 
   // Viktigste sak og rekkefølgen på resten: én felles, testet regel
   // (lib/prioritet.ts). Alvorlighet og kommende frister går foran gamle frister.
@@ -194,7 +127,7 @@ export default async function HjemPage() {
   // Ventetid som synlig aktivitet (§5). Samme definisjon av «siste
   // aktivitet» som krav-detalj/cron-en: nyeste av (utkast.sendt_at,
   // brev.opprettet).
-  let oppfolgingTilstandVerdi: OppfolgingTilstand | null = null;
+  let paminnelsesDato: string | null = null;
   if (venter && topSak) {
     const brevOpprettetDatoer = (brevData ?? [])
       .filter((b) => b.sak_id === topSak.id)
@@ -216,10 +149,14 @@ export default async function HjemPage() {
         .select("sak_id")
         .eq("sak_id", topSak.id)
         .maybeSingle();
-      oppfolgingTilstandVerdi = oppfolgingTilstand(
+      const tilstand = oppfolgingTilstand(
         dagerTilOppfolging(sisteAktivitet, new Date()),
         !!oppfolging,
       );
+      // Bare en dato vi faktisk kan love: påminnelser på, og ikke passert.
+      if (varslerPa && (tilstand.type === "kommer" || tilstand.type === "i_dag")) {
+        paminnelsesDato = leggTilDager(sisteAktivitet.slice(0, 10), OPPFOLGING_DAGER_GRENSE);
+      }
     }
   }
 
@@ -233,54 +170,55 @@ export default async function HjemPage() {
   const { data: sjekkData } = aapneIder.length
     ? await supabase
         .from("brev")
-        .select("sak_id, brevdato, opprettet, gebyrsjekk")
+        .select("id, sak_id, brevdato, opprettet, alvorlig, gebyrsjekk")
         .in("sak_id", aapneIder)
     : { data: [] };
-  const nyesteBrev = nyesteBrevPerSak(
-    (sjekkData ?? []) as {
-      sak_id: string;
-      brevdato: string | null;
-      opprettet: string;
-      gebyrsjekk: unknown;
-    }[],
-  );
+  const sjekkBrev = (sjekkData ?? []) as {
+    id: string;
+    sak_id: string;
+    brevdato: string | null;
+    opprettet: string;
+    alvorlig: boolean | null;
+    gebyrsjekk: unknown;
+  }[];
+  const nyesteBrev = nyesteBrevPerSak(sjekkBrev);
 
-  // Totalen og «Mulig avvik» øverst (R8). Begge leser bare lagrede tall.
+  // Totalen øverst (R8), og flaggene på radene: samme regel som på Saker.
   const utestaaende = utestaaendeTotal(saker);
+  const merker = saksMerker(saker, (fristData ?? []) as unknown as AapenFrist[], sjekkBrev, idag);
+  // Saken med størst gebyravvik avgjør om «Lag svar» tilbys.
   const avvik = muligAvvikTotal(saker, nyesteBrev);
 
-  // Toppsaken: gebyrfunn og beløpskontroll fra samme nyeste brev.
-  const toppSjekk = topSak ? nyesteBrev.get(topSak.id)?.gebyrsjekk ?? null : null;
-  const hjemSumavvik = sumavvikFra(toppSjekk);
+  // «Andre saker»: samme rangering som toppsaken. En sak med mulig feil kuttes
+  // aldri bort, så tallet øverst stemmer med flaggene på siden.
+  const andreSaker = rangert
+    .slice(1)
+    .filter((r, i) => i < ANDRE_SAKER_MAKS || merker.get(r.sak.id)?.muligFeil);
+  const andre = saksGrupper(andreSaker.map((r) => r.sak));
+  const medMuligFeil = [...(topp ? [topp] : []), ...andreSaker]
+    .map((r) => r.sak)
+    .filter((s) => merker.get(s.id)?.muligFeil);
 
-  // «Andre saker» (§5.3): samme rangering som toppsaken, uten den.
-  const andreSaker = rangert.slice(1, 1 + ANDRE_SAKER_MAKS);
+  const kortEtikett = topSakAlvorlig ? "Viktig" : venter ? "Venter på svar" : "Trenger oppfølging";
+
+  const rad = (x: SakKobling) => (
+    <SaksRad
+      navn={navnPa(x)}
+      belop={x.belop_totalt}
+      stadium={x.stadium}
+      {...merker.get(x.id)}
+    />
+  );
 
   const forstegang = !harKrav;
-
-  // Statuslinjen for toppsaken i standardgrenen: frist, ellers stadiet.
-  let toppStatus = topSak?.stadium ? stor(STADIUM_ETIKETT[topSak.stadium]) : "";
-  let toppHastende = false;
-  if (topFrist) {
-    const d = dagerTil(topFrist.forfallsdato);
-    if (d < 0 && topFrist.brev_id && fraGammeltBrev(topFrist)) {
-      // En gammel utløpt frist er historikk, ikke en akutt fare.
-      toppStatus = `Brev fra ${formaterTallDato(brevDatoPerId.get(topFrist.brev_id) ?? "")}`;
-    } else if (d < 0) {
-      toppStatus = `Frist utløpt · ${formaterDagManed(topFrist.forfallsdato)}`;
-      toppHastende = true;
-    } else {
-      // Samme hastegrense (≤ 10 dager) som Saker og saken.
-      toppStatus = fristChipTekst(d);
-      toppHastende = erHastende(d);
-    }
-  }
 
   return (
     <Skjermramme className="pt-3" animerInn={false}>
       <Sekvens>
       <SekvensDel>
-        <ProfilKnapp initialer={initialer} className="-ml-1" />
+        <div className="flex justify-end">
+          <ProfilKnapp initialer={initialer} className="-mr-1" />
+        </div>
       </SekvensDel>
 
       {harKrav && (
@@ -293,12 +231,12 @@ export default async function HjemPage() {
                 className="text-[44px] font-bold leading-none tracking-[-0.02em] tabular-nums text-blekk"
               />
             </p>
-            {avvik.sum > 0 && avvik.stortSakId && (
+            {medMuligFeil.length > 0 && (
               <Link
-                href={`/krav/${avvik.stortSakId}`}
-                className="trykk mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-dom-rod-bg px-3.5 text-[13px] font-semibold text-dom-rod focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dom-rod"
+                href={`/krav/${medMuligFeil[0].id}`}
+                className="trykk mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-finding-bg px-3.5 text-[13px] font-semibold text-finding focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-finding"
               >
-                Mulig avvik: {kr(avvik.sum)} kr
+                Mulig feil: {medMuligFeil.length}
                 <ChevronRight className="size-4" aria-hidden />
               </Link>
             )}
@@ -331,7 +269,12 @@ export default async function HjemPage() {
               }
             >
               <div className="mt-3">
-                <SakRad sak={seierSak} status="Medhold – kravet er frafalt" gull />
+                <SaksRad
+                  navn={navnPa(seierSak)}
+                  belop={seierSak.belop_totalt}
+                  stadium={seierSak.stadium}
+                  utfall={{ tekst: "Medhold – kravet er frafalt", medhold: true }}
+                />
               </div>
             </Heltekort>
           ) : !topSak ? (
@@ -356,8 +299,9 @@ export default async function HjemPage() {
               }
             >
               <div className="mt-3">
-                <SakRad sak={topSak} status="Alvorlig varsel" hastende />
+                {rad(topSak)}
               </div>
+              <p className="mt-3 text-[14px] font-semibold text-helt-tekst">Alvorlig varsel</p>
             </Heltekort>
           ) : venter ? (
             <Heltekort
@@ -370,17 +314,18 @@ export default async function HjemPage() {
               }
             >
               <div className="mt-3">
-                <SakRad sak={topSak} status="Venter på svar" />
+                {rad(topSak)}
               </div>
               {venterFrist && (
                 <p className="mt-3 text-[14px] text-helt-tekst">
                   {venterFrist.tittel} · <span className="font-semibold tabular-nums">{formaterDagManed(venterFrist.forfallsdato)}</span>
                 </p>
               )}
-              <p className="mt-1 text-[13px] text-helt-dempet">
-                {oppfolgingTilstandVerdi ? oppfolgingTekstKort(oppfolgingTilstandVerdi, varslerPa) : "Ta vare på kvitteringen"}
-                {" · "}Oppfølgingen er separat og endrer ikke fristen i brevet.
-              </p>
+              {paminnelsesDato && (
+                <p className="mt-1 text-[13px] text-helt-dempet">
+                  Vi minner deg på saken {formaterDagManed(paminnelsesDato)}.
+                </p>
+              )}
             </Heltekort>
           ) : (
             <Heltekort
@@ -404,59 +349,41 @@ export default async function HjemPage() {
               }
             >
               <div className="mt-3">
-                <SakRad sak={topSak} status={toppStatus} hastende={toppHastende} />
+                {rad(topSak)}
               </div>
-              {/* Beløpskontrollen er et funn og skal aldri skjules. */}
-              {hjemSumavvik && (
-                <p className="mt-3 border-t border-helt-chip pt-2.5 text-[13px] font-semibold text-dom-rod">
-                  {sumavvikLinje(hjemSumavvik)}
-                </p>
-              )}
             </Heltekort>
           )}
         </div>
       </SekvensDel>
 
-      {/* Andre saker rett etter hovedkortet. */}
+      {/* Andre saker rett etter hovedkortet, gruppert som på Saker. */}
       {andreSaker.length > 0 && (
         <SekvensDel>
-          <ul className="mt-4 rounded-helt border border-kant bg-flate px-4 py-1">
-            {andreSaker.map((rad, i) => {
-              const x = rad.sak;
-              // En gammel utløpt frist er historikk: vis stadiet i stedet.
-              const frist =
-                rad.klasse !== "historikk" ? rad.frist?.forfallsdato : undefined;
-              const dager = frist ? dagerTil(frist) : null;
-              const [status, hastende] =
-                x.status === "venter_pa_svar"
-                  ? ["Venter på svar", false]
-                  : dager != null
-                    ? [fristChipTekst(dager), erHastende(dager)]
-                    : [x.stadium ? stor(STADIUM_ETIKETT[x.stadium]) : "", false];
-              const belop = formaterBelop(x.belop_totalt);
-              return (
-                <li key={x.id} className={i > 0 ? "border-t border-strek" : ""}>
-                  <Link
-                    href={`/krav/${x.id}`}
-                    className="trykk flex min-h-[64px] items-center gap-3 py-3"
-                  >
-                    <KreditorAvatar navn={navnPa(x)} className="size-11 text-[17px]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[17px] font-semibold text-blekk">{navnPa(x)}</span>
-                      {status && (
-                        <span className={`block text-[14px] ${hastende ? "font-semibold text-dom-rod" : "text-dempet"}`}>
-                          {status}
-                        </span>
-                      )}
-                    </span>
-                    {belop && (
-                      <span className="shrink-0 text-[17px] font-bold tabular-nums text-blekk">{belop} kr</span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {(
+            [
+              ["Trenger oppfølging", andre.trengerHandling],
+              ["Venter på svar", andre.venter],
+            ] as const
+          ).map(
+            ([tittel, liste]) =>
+              liste.length > 0 && (
+                // Kortet over har samme overskrift: ikke gjenta den.
+                <div key={tittel} className={tittel === kortEtikett ? "mt-4" : "mt-6"}>
+                  {tittel !== kortEtikett && (
+                    <h2 className="seksjonstittel mb-gruppe text-blekk">{tittel}</h2>
+                  )}
+                  <ul className="rounded-helt border border-kant bg-flate px-4 py-1 [&>li+li]:border-t [&>li+li]:border-strek">
+                    {liste.map((x) => (
+                      <li key={x.id}>
+                        <Link href={`/krav/${x.id}`} className="trykk flex min-h-[64px] items-center py-3">
+                          {rad(x)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
           <div className="mt-1 flex justify-center">
             <Link
               href="/krav"

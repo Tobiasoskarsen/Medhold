@@ -250,12 +250,16 @@ export function byggPrompt(g: UtkastGrunnlag): {
   // nedbetalingsavtale, og kun tallene — ingen begrunnelse legges til.
   const avdragFakta =
     g.type === "nedbetalingsavtale" && g.avdrag && g.avdrag.antallMandeder > 0
-      ? `Nedbetalingsforslag: ${kr(g.avdrag.manedsbelop)} kr per måned i ${g.avdrag.antallMandeder} måneder (siste avdrag ${kr(g.avdrag.sisteAvdrag)} kr).`
+      ? `Nedbetalingsforslag: ${kr(g.avdrag.manedsbelop)} kr per måned i ${g.avdrag.antallMandeder} måneder (siste avdrag ${kr(g.avdrag.sisteAvdrag)} kr).${
+          g.avdrag.forsteBetaling
+            ? ` Første betaling ${new Date(`${g.avdrag.forsteBetaling}T00:00:00Z`).toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`
+            : ""
+        }`
       : "";
   const avtaleRegel =
     g.type === "nedbetalingsavtale"
       ? `
-- Dette er et FORSLAG om nedbetalingsavtale, ikke en bestridelse av kravet. Bruk avdragsforslaget fra «Fakta fra Medhold» ORDRETT (nøyaktig månedsbeløp, antall måneder og siste avdrag). Hold en verdig, saklig tone — ingen bønnfallelse, og ikke oppgi grunner personen ikke selv har skrevet.`
+- Dette er et FORSLAG om nedbetalingsavtale, ikke en bestridelse av kravet. Bruk avdragsforslaget fra «Fakta fra Medhold» ORDRETT (nøyaktig månedsbeløp, antall måneder, siste avdrag og datoen for første betaling). Skriv aldri «et fast beløp» eller «innen rimelig tid» i stedet for tall og dato. Hold en verdig, saklig tone — ingen bønnfallelse, og ikke oppgi grunner personen ikke selv har skrevet.`
       : "";
   const rettsligRegel =
     g.type === "nedbetalingsavtale" && rettslig

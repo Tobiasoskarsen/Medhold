@@ -6,6 +6,7 @@ export type AvdragsForslag = {
   manedsbelop: number; // kr, inntil to desimaler
   antallMandeder: number; // rundet opp
   sisteAvdrag: number; // restbeløp siste måned
+  forsteBetaling?: string; // YYYY-MM-DD, valgt av brukeren
 };
 
 /**

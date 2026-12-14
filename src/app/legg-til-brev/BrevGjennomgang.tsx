@@ -8,7 +8,7 @@ import { EASING, FJAER, GLID_DYBDE, VARIGHET } from "@/lib/bevegelse";
 
 const DELER = [
   { navn: "Opplysninger", tittel: "Stemmer opplysningene?", tekst: "Sammenlign med brevet. Retter du noe her, regner vi alt på nytt." },
-  { navn: "Kontroll", tittel: "Dette har vi kontrollert", tekst: "Se gjennom beløpskontrollen og hva vurderingen omfatter." },
+  { navn: "Kontroll", tittel: "Dette har vi kontrollert", tekst: "Se gjennom hva vi har sjekket og hva vurderingen omfatter." },
   { navn: "Neste steg", tittel: "Velg veien videre", tekst: "Du velger selv hva som passer nå." },
 ];
 
@@ -36,12 +36,12 @@ export function BrevGjennomgang({ bekreftet, opplysninger, kontroll, handling, f
     setValgt(neste);
     requestAnimationFrame(() => {
       overskrift.current?.focus({ preventScroll: true });
-      overskrift.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      overskrift.current?.closest("header")?.scrollIntoView({ block: "start", behavior: "instant" });
     });
   }
   return (
     <>
-      <nav aria-label="Gjennomgang av brevet" className="sticky top-0 z-10 -mx-5 border-b border-strek bg-bakgrunn px-5 pt-2 pb-3">
+      <nav aria-label="Gjennomgang av brevet" className="toppfelt sticky z-10 -mx-5 border-b border-strek bg-bakgrunn px-5 pt-2 pb-3">
         <ol className="grid grid-cols-3 gap-2">
           {DELER.map((del, i) => (
             <li key={del.navn}>
@@ -63,9 +63,8 @@ export function BrevGjennomgang({ bekreftet, opplysninger, kontroll, handling, f
         </div>
       </nav>
       <section aria-labelledby={id} className="flex flex-1 flex-col">
-        <header className="mb-5 mt-6">
-          <p className="mb-2 text-meta font-medium text-dempet">Gjennomgå brevet · {side + 1} av 3</p>
-          <h1 id={id} ref={overskrift} tabIndex={-1} className="tittel-s scroll-mt-24 text-blekk focus:outline-none">{DELER[side].tittel}</h1>
+        <header className="mb-5 scroll-mt-[calc(96px+env(safe-area-inset-top,0px))] pt-6">
+          <h1 id={id} ref={overskrift} tabIndex={-1} className="tittel-s text-blekk focus:outline-none">{DELER[side].tittel}</h1>
           <p className="mt-2 text-hjelp text-dempet">{DELER[side].tekst}</p>
         </header>
         <m.div key={side} initial={reduserBevegelse ? false : { opacity: 0, x: retning * GLID_DYBDE }}

@@ -8,7 +8,8 @@ import { Toppstripe } from "@/components/ui/Toppstripe";
 import { harPluss } from "@/lib/plan";
 import { UTKAST_TYPER, type UtkastType } from "@/lib/types";
 import type { GebyrsjekkResultat } from "@/lib/gebyr";
-import { beregnAvdrag, type AvdragsForslag } from "@/lib/avdrag";
+import { idagOslo } from "@/lib/dato";
+import { leggTilDager } from "@/lib/gjeld";
 import { gebyrDifferanse, ubestridtDel } from "@/lib/utkast-prompt";
 import { UtkastFlyt } from "./UtkastFlyt";
 import type { VaktFakta } from "@/lib/utkast-vakt";
@@ -85,16 +86,11 @@ export default async function UtkastPage({
     | undefined;
   const navnStart = (meta?.brevnavn?.trim() || meta?.fornavn?.trim()) ?? "";
 
-  // Avdragsforslag fra Veier ut (kun for nedbetalingsavtale, med totalbeløp).
+  // Månedsbeløpet fra Veier ut, rundet opp til hele kroner. Planen regnes ut
+  // på svarskjermen, der det også kan skrives inn.
   const manedTall = manedsbelop ? Number(manedsbelop) : NaN;
-  const avdrag: AvdragsForslag | null =
-    !valgtUtkast && starttype === "nedbetalingsavtale" &&
-    sak.belop_totalt != null &&
-    sak.belop_totalt > 0 &&
-    !Number.isNaN(manedTall) &&
-    manedTall >= 1
-      ? beregnAvdrag(sak.belop_totalt, manedTall)
-      : null;
+  const manedsbelopStart = !valgtUtkast && manedTall >= 1 ? Math.ceil(manedTall) : null;
+  const idag = idagOslo();
 
   return (
     <Skjermramme className="pt-2.5" animerInn={false}>
@@ -126,7 +122,10 @@ export default async function UtkastPage({
           gebyrDiff={gebyrDiff}
           sumDiff={sumDiff}
           ubestridt={ubestridt}
-          avdrag={avdrag}
+          total={sak.belop_totalt}
+          manedsbelopStart={manedsbelopStart}
+          idag={idag}
+          forsteBetalingStart={leggTilDager(idag, 14)}
           navnStart={navnStart}
         />
         {utkastFeil && <p role="alert">Kunne ikke hente lagrede utkast. Prøv igjen før du lager et nytt.</p>}

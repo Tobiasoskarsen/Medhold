@@ -126,7 +126,7 @@ export function Bunnark({
               role="dialog"
               aria-modal="true"
               aria-label={tittel}
-              className="relative max-h-[85dvh] w-full max-w-[640px] overflow-y-auto overscroll-contain rounded-t-helt border-t border-kant bg-flate px-[18px] pb-[max(18px,env(safe-area-inset-bottom))] pt-2.5"
+              className="relative max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-helt border-t border-kant bg-flate px-[18px] pb-[max(18px,env(safe-area-inset-bottom))] pt-2.5"
               style={{ boxShadow: "var(--skygge-hevet)" }}
               initial={{ y: "100%" }}
               animate={{ y: 0 }}

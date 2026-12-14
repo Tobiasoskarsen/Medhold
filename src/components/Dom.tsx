@@ -4,7 +4,7 @@
 // presentasjon av det lagrede gebyrsjekk-resultatet; ingen vurderingslogikk her.
 import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { Calculator, CalendarClock, ChevronDown, ChevronRight } from "lucide-react";
+import { Calculator, CalendarClock, ChevronDown, ChevronRight, Receipt } from "lucide-react";
 import { Primærknapp } from "@/components/ui";
 import { DomFullskjerm } from "@/components/DomFullskjerm";
 import type { GebyrsjekkResultat } from "@/lib/gebyr";
@@ -15,9 +15,9 @@ import { kr, overLinjer, sumavvikTekst, totalOver } from "@/lib/gebyrfunn-visnin
 import type { Sumavvik } from "@/lib/sumkontroll";
 
 /**
- * Dom (full) — hvit flate, dom-rød ramme, stempel-etikett, differansen som
+ * Dom (full) — hvit flate, finding-ramme, stempel-etikett, differansen som
  * stort tall, forklaring, kilde og (når stadiet støtter utkast) CTA til
- * innsigelsen. Dekorativt §-tegn øverst til høyre (aria-hidden).
+ * innsigelsen.
  */
 export function Dom({
   resultat,
@@ -39,20 +39,13 @@ export function Dom({
       initial={{ scale: 1.04, rotate: -0.6, opacity: 0 }}
       animate={{ scale: 1, rotate: 0, opacity: 1 }}
       transition={FJAER}
-      className={`relative overflow-hidden rounded-[22px] border-[1.5px] border-dom-rod bg-flate p-[18px] ${className}`}
+      className={`relative overflow-hidden rounded-[22px] border-[1.5px] border-finding bg-flate p-[18px] ${className}`}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-1.5 -top-7 select-none text-[130px] font-bold leading-none text-dom-rod opacity-[0.07]"
-      >
-        §
+      <span className="relative inline-block rounded border border-finding px-2 py-[3px] text-[11px] font-bold uppercase tracking-[0.14em] text-finding">
+        Gebyrsjekk · mulig feil
       </span>
 
-      <span className="relative inline-block rounded border border-dom-rod px-2 py-[3px] text-[11px] font-bold uppercase tracking-[0.14em] text-dom-rod">
-        Gebyrsjekk · funn
-      </span>
-
-      <p className="relative mt-3 text-dom-rod">
+      <p className="relative mt-3 text-finding">
         <span className="tall-xl">{kr(total)}</span>
         <span className="text-[20px] font-semibold"> kr over lovlig sats</span>
       </p>
@@ -68,7 +61,7 @@ export function Dom({
 
       {utkastHref && (
         <Primærknapp href={utkastHref} className="relative mt-3.5">
-          Bruk funnet i innsigelsen
+          Ta det med i innsigelsen
         </Primærknapp>
       )}
     </m.div>
@@ -101,16 +94,19 @@ export function FunnListe({
 
 function FunnIkon({
   historisk,
+  frist = false,
   children,
 }: {
   historisk: boolean;
+  /** Fristsjekken: rødt, som andre frister. */
+  frist?: boolean;
   children: ReactNode;
 }) {
   return (
     <span
       aria-hidden
       className={`flex size-9 shrink-0 items-center justify-center rounded-liten text-[17px] font-bold ${
-        historisk ? "bg-flate-2 text-dempet" : "bg-dom-rod-bg text-dom-rod"
+        historisk ? "bg-flate-2 text-dempet" : frist ? "bg-dom-rod-bg text-dom-rod" : "bg-finding-bg text-finding"
       }`}
     >
       {children}
@@ -122,7 +118,9 @@ function FunnHode({
   etikett,
   tall,
   historiskFra,
+  frist = false,
 }: {
+  frist?: boolean;
   etikett: string;
   tall: string;
   /** Brevdatoen (ISO) når raden er historisk, ellers utelatt. */
@@ -137,7 +135,7 @@ function FunnHode({
       </span>
       <span
         className={`mt-0.5 block text-[17px] font-bold tabular-nums leading-tight tracking-[-0.01em] ${
-          historisk ? "text-dempet" : "text-dom-rod"
+          historisk ? "text-dempet" : frist ? "text-dom-rod" : "text-finding"
         }`}
       >
         {tall}
@@ -185,10 +183,12 @@ export function DomMini({
         aria-label={`Gebyrsjekk: ${kr(total)} kr over maksimalsats. Se detaljer`}
         className={`trykk flex w-full items-start gap-3 p-4 text-left ${className}`}
       >
-        <FunnIkon historisk={historisk}>§</FunnIkon>
+        <FunnIkon historisk={historisk}>
+          <Receipt className="size-[18px]" strokeWidth={2} />
+        </FunnIkon>
         <span className="min-w-0 flex-1">
           <FunnHode
-            etikett="Gebyrsjekk"
+            etikett="Mulig feil"
             tall={`${kr(total)} kr over maksimalsats`}
             historiskFra={historisk ? brevdato : undefined}
           />
@@ -254,11 +254,12 @@ export function DomMiniFrist({
   const gitt = lovensDager - differanseDager;
   return (
     <div className={`flex items-start gap-3 p-4 ${className}`}>
-      <FunnIkon historisk={historisk}>
+      <FunnIkon historisk={historisk} frist>
         <CalendarClock className="size-[18px]" strokeWidth={2} />
       </FunnIkon>
       <div className="min-w-0 flex-1">
         <FunnHode
+          frist
           etikett="Fristsjekk"
           tall={`${differanseDager} dager for kort`}
           historiskFra={historisk ? brevdato : undefined}

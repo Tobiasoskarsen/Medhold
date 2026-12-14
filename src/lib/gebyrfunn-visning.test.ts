@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { gebyrsjekkSetning, sumavvikLinje, sumavvikTekst, sumOverTotalTekst, ukjentPille, VURDERING_PILL } from "./gebyrfunn-visning.ts";
+import { gebyrsjekkSetning, sumavvikTekst, sumOverTotalTekst, ukjentPille, VURDERING_PILL } from "./gebyrfunn-visning.ts";
 import { sjekkKostnader, UKJENT_ARSAK, type Kostnadstype, type LinjeResultat, type Vurdering } from "./gebyr.ts";
 
 const N = " ";
@@ -64,18 +64,17 @@ test("pillene har samme etiketter overalt, og ordet «merknad» brukes ikke", ()
   assert.equal(VURDERING_PILL.mulig_over.tekst(linje("mulig_over", "salaer")), "Kan være for høyt");
   assert.equal(VURDERING_PILL.ukjent.tekst(linje("ukjent", "rettsgebyr")), "Ikke sjekket");
   assert.equal(VURDERING_PILL.over.tekst(linje("over", "salaer", 1250.5)), `1${N}250,50 kr for mye`);
-  assert.match(VURDERING_PILL.over.klasse, /dom-rod/);
+  assert.match(VURDERING_PILL.over.klasse, /finding/);
   assert.doesNotMatch(VURDERING_PILL.ukjent.klasse + VURDERING_PILL.mulig_over.klasse, /dom-rod/);
 });
 
 test("testbrev 38: sumkortet og Hjem-linjen, ordrett", () => {
   const s = { sum: 4812.3, total: 4912.3, differanse: 100 };
   assert.deepEqual(sumavvikTekst(s), {
-    etikett: "Beløpskontroll",
+    etikett: "Mulig feil",
     tall: "100 kr uten forklaring",
     tekst: `Brevet krever 4${N}912,30 kr, men hovedstol og kostnader blir 4${N}812,30 kr. Be kreditor forklare differansen før du betaler den.`,
   });
-  assert.equal(sumavvikLinje(s), "Beløpskontroll: 100 kr uten forklaring");
   assert.equal(
     sumOverTotalTekst(1288, 289),
     `Hovedstol og kostnader blir 1${N}288 kr, mer enn de 289 kr brevet krever. Betal aldri mer enn brevet krever.`,

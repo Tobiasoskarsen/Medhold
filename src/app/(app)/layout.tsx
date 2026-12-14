@@ -23,7 +23,7 @@ export default async function AppLayout({
   return (
     <Bevegelsesramme>
       <ViewOvergangProvider>
-        <div className="flex min-h-dvh flex-col pb-[var(--nav-plass)]">
+        <div className="flex min-h-dvh flex-col [&:has(>nav)]:pb-[var(--nav-plass)]">
           <div className="flex-1 pb-6">{children}</div>
           <BunnNav />
         </div>

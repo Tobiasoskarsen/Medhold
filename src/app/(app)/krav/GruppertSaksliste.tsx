@@ -5,21 +5,24 @@ import { Search, ChevronRight } from "lucide-react";
 import { NavLenke as Link } from "@/components/NavLenke";
 import { formaterBelop } from "@/lib/format";
 import { Kravkort } from "./Kravkort";
+import { MuligFeilFlagg, SaksRad } from "@/components/SaksRad";
+import type { Stadium } from "@/lib/gjeld";
 
 export type GruppeRad = {
   id: string;
-  tittel: string;
-  underTekst: string | null;
-  hastende: boolean;
+  navn: string;
+  saksnummer: string | null;
+  stadium: Stadium | null;
+  frist: string | null;
+  muligFeil: boolean;
   belop: number | null;
-  harFunn: boolean;
 };
 
 export type Gruppe = {
   navn: string;
   saker: GruppeRad[];
   samletBelop: number | null;
-  harFunn: boolean;
+  muligFeil: boolean;
   /** Nærmeste HASTENDE frist blant gruppens saker, klar chip-tekst. Null når
    *  ingen sak i gruppen har en hastende frist (ingen chip vises da). */
   fristTekst: string | null;
@@ -44,7 +47,7 @@ export function GruppertSaksliste({
 
   const q = sok.trim().toLowerCase();
   const filtrerteGrupper = q
-    ? grupper.filter((g) => g.navn.toLowerCase().includes(q) || g.saker.some((s) => s.tittel.toLowerCase().includes(q)))
+    ? grupper.filter((g) => g.navn.toLowerCase().includes(q) || g.saker.some((s) => s.saksnummer?.toLowerCase().includes(q)))
     : grupper;
   const filtrerteEnkelt = q
     ? enkeltstaende.filter((s) => s.navn.toLowerCase().includes(q) || s.saksnummer?.toLowerCase().includes(q))
@@ -102,10 +105,12 @@ export function GruppertSaksliste({
                     </span>
                     <span className="radtekst mt-0.5 block">
                       {g.saker.length} krav
-                      {g.harFunn && (
-                        <span className="font-semibold text-dom-rod"> · § Gebyrfunn</span>
-                      )}
                     </span>
+                    {g.muligFeil && (
+                      <span className="mr-1.5 mt-1 inline-block">
+                        <MuligFeilFlagg />
+                      </span>
+                    )}
                     {g.fristTekst && (
                       <span className="mt-1 inline-block rounded-full bg-dom-rod-bg px-2 py-0.5 text-[10.5px] font-semibold text-dom-rod">
                         {g.fristTekst}
@@ -131,36 +136,9 @@ export function GruppertSaksliste({
                       <Link
                         key={s.id}
                         href={`/krav/${s.id}`}
-                        className="trykk flex min-h-11 items-center justify-between gap-3 border-b border-strek px-3.5 py-2.5 text-hjelp last:border-none hover:bg-bakgrunn"
+                        className="trykk flex min-h-11 items-center border-b border-strek px-3.5 py-2.5 last:border-none hover:bg-bakgrunn"
                       >
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-1 font-medium text-blekk">
-                            {s.harFunn && (
-                              <span
-                                role="img"
-                                aria-label="Gebyrfunn"
-                                className="font-bold text-dom-rod"
-                              >
-                                §
-                              </span>
-                            )}
-                            <span className="line-clamp-2">{s.tittel}</span>
-                          </span>
-                          {s.underTekst && (
-                            <span
-                              className={`mt-0.5 block text-[11.5px] ${
-                                s.hastende ? "text-dom-rod" : "text-dempet"
-                              }`}
-                            >
-                              {s.underTekst}
-                            </span>
-                          )}
-                        </span>
-                        {s.belop != null && (
-                          <span className="shrink-0 tabular-nums font-semibold text-blekk">
-                            {formaterBelop(s.belop)} kr
-                          </span>
-                        )}
+                        <SaksRad {...s} avatar={false} />
                       </Link>
                     ))}
                   </div>

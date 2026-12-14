@@ -6,7 +6,10 @@ import {
   hjemIngress,
   type HjemIngressInput,
   type SakOppsummering, saksGrupper, brukGruppering,
-  muligAvvikTotal, nyesteBrevPerSak, utestaaendeTotal } from "./oversikt.ts";
+  muligAvvikTotal, nyesteBrevPerSak, utestaaendeTotal,
+  harMuligFeil,
+  saksMerker,
+} from "./oversikt.ts";
 import type { GebyrsjekkResultat, LinjeResultat, Vurdering } from "./gebyr.ts";
 
 function linje(vurdering: Vurdering, differanse: number | null): LinjeResultat {
@@ -321,3 +324,45 @@ test("muligAvvikTotal: hopper over avsluttede saker, stadier uten utkast, og man
     { sum: 0, stortSakId: null },
   );
 });
+
+// --- Flaggene på saksraden ---------------------------------------------------
+
+test("harMuligFeil: gebyr over sats eller sumavvik, ellers ikke", () => {
+  assert.equal(harMuligFeil(gebyrsjekk([linje("over", 150)])), true);
+  assert.equal(harMuligFeil(gebyrsjekk([linje("mulig_over", 10)])), false);
+  assert.equal(harMuligFeil({ linjer: [], sumkontroll: { status: "avvik", sum: 900, total: 1000, differanse: 100 } }), true);
+  assert.equal(harMuligFeil(null), false);
+});
+
+test("saksMerker: nær og nylig utløpt frist flagges, fjern og gammel ikke", () => {
+  const sak = (id: string) => ({ id, status: "aktiv" as const });
+  const frist = (sak_id: string, forfallsdato: string) => ({ sak_id, brev_id: null, forfallsdato });
+  const m = saksMerker(
+    [sak("naer"), sak("utlopt"), sak("fjern"), sak("gammel")],
+    [frist("naer", "2026-12-20"), frist("utlopt", "2026-12-10"), frist("fjern", "2027-02-01"), frist("gammel", "2026-10-01")],
+    [],
+    "2026-12-14",
+  );
+  assert.equal(m.get("naer")?.frist, "2026-12-20");
+  assert.equal(m.get("utlopt")?.frist, "2026-12-10");
+  assert.equal(m.get("fjern")?.frist, null);
+  assert.equal(m.get("gammel")?.frist, null);
+});
+
+test("saksMerker: ventende sak flagger fristen, avsluttet sak får ingen flagg", () => {
+  const m = saksMerker(
+    [
+      { id: "v", status: "venter_pa_svar", hovedstol_avvik: [{}] },
+      { id: "f", status: "fullfort", hovedstol_avvik: [{}] },
+    ],
+    [
+      { sak_id: "v", brev_id: null, forfallsdato: "2026-12-16" },
+      { sak_id: "f", brev_id: null, forfallsdato: "2026-12-16" },
+    ],
+    [],
+    "2026-12-14",
+  );
+  assert.deepEqual(m.get("v"), { frist: "2026-12-16", muligFeil: true });
+  assert.deepEqual(m.get("f"), { frist: null, muligFeil: false });
+});
+

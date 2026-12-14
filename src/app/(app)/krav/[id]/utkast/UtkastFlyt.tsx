@@ -21,7 +21,8 @@ import {
   UTKAST_UNDERTEKST,
   type UtkastType,
 } from "@/lib/types";
-import type { AvdragsForslag } from "@/lib/avdrag";
+import { beregnAvdrag } from "@/lib/avdrag";
+import { tolkKr } from "@/lib/format";
 import { hentUtkastStatus, lagreRedigertUtkast, markerUtkastSendt } from "./actions";
 import { maskerFodselsnummer } from "@/lib/maskering";
 import { useUlagretVern } from "@/components/useUlagretVern";
@@ -67,7 +68,10 @@ export function UtkastFlyt({
   gebyrDiff,
   sumDiff = 0,
   ubestridt,
-  avdrag,
+  total = null,
+  manedsbelopStart = null,
+  idag,
+  forsteBetalingStart = "",
   navnStart,
   lagret,
   eierId,
@@ -88,7 +92,12 @@ export function UtkastFlyt({
   sumDiff?: number;
   /** Totalen minus det som bestrides; null når totalen er ukjent eller ingen funn. */
   ubestridt: number | null;
-  avdrag?: AvdragsForslag | null;
+  /** Kravets totalbeløp, til nedbetalingsplanen. */
+  total?: number | null;
+  manedsbelopStart?: number | null;
+  idag?: string;
+  /** Standard dato for første betaling (14 dager frem). */
+  forsteBetalingStart?: string;
   navnStart: string;
   lagret?: { id: string; innhold: string; versjon: number; sendt_at: string | null; sendt_innhold: string | null; vakt_fakta: VaktFakta | null };
   eierId?: string;
@@ -98,6 +107,15 @@ export function UtkastFlyt({
   const [visTyper, setVisTyper] = useState(!typeValgt);
   const [detaljer, setDetaljer] = useState("");
   const [navn, setNavn] = useState(navnStart);
+  // Nedbetalingsplanen: konkret beløp og dato, aldri «et fast beløp».
+  const [manedTekst, setManedTekst] = useState(manedsbelopStart ? String(manedsbelopStart) : "");
+  const [forsteBetaling, setForsteBetaling] = useState(forsteBetalingStart);
+  const trengerPlan = type === "nedbetalingsavtale" && total != null && total > 0;
+  const maned = tolkKr(manedTekst);
+  const avdrag =
+    trengerPlan && maned !== null && maned >= 1 && forsteBetaling
+      ? { ...beregnAvdrag(total, Math.ceil(maned)), forsteBetaling }
+      : null;
   // «Hva er du uenig i?» (§D.1, Del B.4): kun for innsigelse med gebyrfunn
   // eller sumavvik, og da er den delvise varianten forhåndsvalgt. Ellers er
   // omfanget alltid «helt».
@@ -158,6 +176,14 @@ export function UtkastFlyt({
   const [kopiert, setKopiert] = useState(false);
   const [sender, startSending] = useTransition();
   const redusert = useReducedMotion();
+  // Brevkortet vokser med teksten: siden scroller, ikke feltet.
+  const brevfelt = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = brevfelt.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [tekst, fase]);
 
   async function generer() {
     setGenererer(true);
@@ -203,7 +229,7 @@ export function UtkastFlyt({
           type,
           detaljer,
           navn,
-          avdrag: type === "nedbetalingsavtale" ? avdrag : null,
+          avdrag,
           omfang: type === "innsigelse" ? omfang : null,
         }),
       });
@@ -439,7 +465,7 @@ export function UtkastFlyt({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
+      <div>
         <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-blekk">
           Svar til {kreditor}
         </h1>
@@ -447,7 +473,7 @@ export function UtkastFlyt({
           <span
             role="status"
             aria-live="polite"
-            className="mt-2 flex shrink-0 items-center gap-1.5 text-[14px] font-semibold text-blekk"
+            className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-blekk"
           >
             {fase === "ferdig" && !ulagret && (
               <m.span
@@ -468,7 +494,7 @@ export function UtkastFlyt({
       {fase === "skjema" ? (
         <>
           {harOverGebyr && (
-            <p className="mb-3 rounded-kontroll bg-dom-rod-bg px-3.5 py-2.5 text-hjelp leading-relaxed text-dom-rod">
+            <p className="mb-3 rounded-kontroll bg-finding-bg px-3.5 py-2.5 text-hjelp leading-relaxed text-finding">
               Gebyrsjekken fant et beløp over maksimalsats — dette tas med i
               utkastet.
             </p>
@@ -553,6 +579,36 @@ export function UtkastFlyt({
             </fieldset>
           )}
 
+          {trengerPlan && (
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <label className="block text-hjelp font-medium text-blekk">
+                Kroner per måned
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={manedTekst}
+                  onChange={(e) => setManedTekst(e.target.value)}
+                  className="mt-1.5 w-full min-h-11 rounded-kontroll border border-strek bg-flate px-3.5 py-2.5 text-sm text-blekk outline-none focus:border-aksent focus-visible:ring-2 focus-visible:ring-aksent/30"
+                />
+              </label>
+              <label className="block text-hjelp font-medium text-blekk">
+                Første betaling
+                <input
+                  type="date"
+                  min={idag}
+                  value={forsteBetaling}
+                  onChange={(e) => setForsteBetaling(e.target.value)}
+                  className="mt-1.5 w-full min-h-11 rounded-kontroll border border-strek bg-flate px-3.5 py-2.5 text-sm text-blekk outline-none focus:border-aksent focus-visible:ring-2 focus-visible:ring-aksent/30"
+                />
+              </label>
+              <p className="col-span-2 text-meta text-dempet">
+                {avdrag
+                  ? `${avdrag.antallMandeder} måneder, siste avdrag ${kr(avdrag.sisteAvdrag)} kr.`
+                  : "Skriv inn beløp og dato for å lage utkastet."}
+              </p>
+            </div>
+          )}
+
           <label className="mt-5 block text-hjelp font-medium text-blekk">
             {/* Omfanget spør allerede «Hva er du uenig i?» — ikke spør to ganger. */}
             {visOmfang ? "Hvorfor er du uenig?" : UTKAST_SPORSMAL[type]}
@@ -587,7 +643,7 @@ export function UtkastFlyt({
           {feil && <p role="alert" className="mt-3 text-hjelp text-dom-rod">{feil}</p>}
 
           <div className="mt-5">
-            <Primærknapp onClick={generer} disabled={genererer}>
+            <Primærknapp onClick={generer} disabled={genererer || (trengerPlan && !avdrag)}>
               {genererer ? (
                 <span className="inline-flex items-center justify-center gap-2">
                   <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -603,6 +659,7 @@ export function UtkastFlyt({
         <>
           {fase === "ferdig" ? (
             <textarea
+              ref={brevfelt}
               value={tekst}
               readOnly={erSendt || lagrer || sender || sendtUkjent}
               aria-label="Utkast til brev"
@@ -612,7 +669,7 @@ export function UtkastFlyt({
               }}
               onBlur={() => setKontrollTekst(tekst)}
               rows={16}
-              className={`${DOKUMENT} resize-none outline-none focus:border-aksent focus-visible:ring-2 focus-visible:ring-aksent/30`}
+              className={`${DOKUMENT} resize-none overflow-hidden outline-none focus:border-aksent focus-visible:ring-2 focus-visible:ring-aksent/30`}
             />
           ) : (
             <>

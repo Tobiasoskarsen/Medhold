@@ -6,6 +6,8 @@ import { DokumentHake } from "@/components/illustrasjoner/DokumentHake";
 import { formaterKortDato } from "@/lib/dato";
 import { STADIUM_ETIKETT, type BrevType } from "@/lib/gjeld";
 import type { GebyrsjekkResultat } from "@/lib/gebyr";
+import { MuligFeilFlagg } from "@/components/SaksRad";
+import { harMuligFeil } from "@/lib/oversikt";
 
 type BrevRad = {
   id: string;
@@ -28,10 +30,6 @@ function brevtypeEtikett(bt: BrevType | null): string {
   if (!bt || bt === "annet") return "Brev";
   const t = STADIUM_ETIKETT[bt];
   return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-function harOverFunn(g: GebyrsjekkResultat | null): boolean {
-  return !!g?.linjer.some((l) => l.vurdering === "over");
 }
 
 export default async function BrevArkivPage() {
@@ -107,14 +105,8 @@ export default async function BrevArkivPage() {
                         <Kort klikkbar className="hover:border-dempet/40">
                           <div className="flex items-start justify-between gap-3">
                             <span className="flex items-center gap-1.5 text-sm font-medium text-blekk">
-                              {harOverFunn(b.gebyrsjekk) && (
-                                <span
-                                  role="img"
-                                  aria-label="Gebyrfunn i dette brevet"
-                                  className="text-hjelp font-bold leading-none text-dom-rod"
-                                >
-                                  §
-                                </span>
+                              {harMuligFeil(b.gebyrsjekk) && (
+                                <MuligFeilFlagg />
                               )}
                               {brevtypeEtikett(b.brevtype)}
                               {b.avsender ? ` · ${b.avsender}` : ""}

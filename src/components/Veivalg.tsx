@@ -192,7 +192,7 @@ export function Veivalg({
     ? "Venter på bekreftelse av lagringen. Ingenting sendes automatisk."
     : lagringUkjent
       ? "Lagringsresultatet er ukjent. Et nytt forsøk her bruker samme lagringsnøkkel. Ingenting sendes automatisk."
-      : "Brevet er ikke lagret ennå. Alle tre valg lagrer brevet, valgte frister og huskelisten først. Ingenting sendes automatisk.";
+      : "Ingenting sendes automatisk.";
 
   return (
     <div className={className}>
@@ -302,14 +302,14 @@ export function Veivalg({
                     <div
                       aria-live="polite"
                       className={`rounded-kontroll p-3.5 text-[13.5px] leading-relaxed text-blekk ${
-                        anbefaling === "svar" ? "bg-dom-rod-bg" : "bg-trygg/10"
+                        anbefaling === "svar" ? "bg-finding-bg" : "bg-trygg/10"
                       }`}
                     >
                       {anbefaling === "svar" ? (
                         <p>
                           Da er det god grunn til å svare på kravet.{" "}
                           {harGebyrfunn
-                            ? "Det du har fortalt, sammen med gebyrfunnet, kan du bruke i en innsigelse."
+                            ? "Det du har fortalt, sammen med det mulige feilgebyret, kan du bruke i en innsigelse."
                             : "Det du har fortalt kan du bruke i en innsigelse."}
                         </p>
                       ) : (
@@ -324,7 +324,7 @@ export function Veivalg({
                       <MålKnapp
                         mål={anbefaling === "svar" ? svarMål : betaleMål}
                         className={`trykk mt-2 inline-block text-[13.5px] font-semibold underline underline-offset-4 ${
-                          anbefaling === "svar" ? "text-dom-rod" : "text-trygg"
+                          anbefaling === "svar" ? "text-finding" : "text-trygg"
                         }`}
                       >
                         {anbefaling === "svar"
