@@ -352,7 +352,7 @@ export default async function KravDetaljPage({
       datoISO: b.brevdato ?? b.opprettet.slice(0, 10),
       tittel: (
         <>
-          <span className="text-dom-rod">Funn:</span> gebyr over lovlig sats
+          <span className="text-finding">Mulig feil:</span> gebyr over lovlig sats
         </>
       ),
       tekst: `${kr(overTotal(b.gebyrsjekk))} kr over forskriftens maksimum.`,
@@ -599,6 +599,11 @@ export default async function KravDetaljPage({
             </span>
           )}
         </div>
+        {nesteFrist && !lost && sak.status === "aktiv" && !fristBrevGammelt && dagerTil(nesteFrist.forfallsdato) < 0 && (
+          <p className="mt-2 text-hjelp leading-relaxed text-blekk">
+            Fristen i brevet har gått ut. Du kan fortsatt svare eller betale, men saken kan gå videre til neste trinn.
+          </p>
+        )}
         {utfall && !lost && utfallVisning(utfall, false).under && (
           <p className="mt-2 text-hjelp leading-relaxed text-dempet">
             {utfallVisning(utfall, false).under}

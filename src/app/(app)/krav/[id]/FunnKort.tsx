@@ -51,14 +51,14 @@ export function FunnKort({
   const synlige = linjer.slice(0, MAKS_LINJER);
 
   return (
-    <section aria-label="Funn" className="rounded-helt border border-kant bg-flate pt-5">
+    <section aria-label="Mulig feil" className="rounded-helt border border-kant bg-flate pt-5">
       <p
         className={`flex items-center gap-1.5 px-5 text-[13px] font-semibold ${
-          historisk ? "text-dempet" : "text-dom-rod"
+          historisk ? "text-dempet" : "text-finding"
         }`}
       >
         <CircleAlert className="size-4" aria-hidden />
-        Funn{historisk && brevdato ? ` · fra ${formaterTallDato(brevdato)}` : ""}
+        Mulig feil{historisk && brevdato ? ` · fra ${formaterTallDato(brevdato)}` : ""}
       </p>
 
       {gebyrsjekk && linjer.length > 0 && (
@@ -67,7 +67,7 @@ export function FunnKort({
             type="button"
             ref={knappRef}
             onClick={() => setAapen(true)}
-            aria-label="Se utregning og kilder for gebyrfunnet"
+            aria-label="Se utregning og kilder for gebyret"
             className="trykk mt-2 block w-full px-5 pb-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blekk"
           >
             <span className="flex items-start gap-2">

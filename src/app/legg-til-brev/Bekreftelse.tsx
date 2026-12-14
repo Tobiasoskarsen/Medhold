@@ -40,12 +40,15 @@ function Rad({
   verdi,
   felt,
   etter,
+  handling,
   fremhevet = false,
 }: {
   etikett: ReactNode;
   verdi: string;
   felt: (ferdig: () => void) => ReactNode;
   etter?: ReactNode;
+  /** Knapp på samme rad som verdien. */
+  handling?: ReactNode;
   fremhevet?: boolean;
 }) {
   const [redigerer, setRedigerer] = useState(false);
@@ -53,6 +56,8 @@ function Rad({
     <li className="border-t-[0.5px] border-strek py-1 first:border-t-0">
       {/* Verdi ↔ felt glir kort over i hverandre, så rettingen føles som
           samme rad som åpner seg, ikke et hopp. */}
+      <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
       <AnimatePresence mode="wait" initial={false}>
         {redigerer ? (
           <m.div
@@ -98,6 +103,9 @@ function Rad({
           </m.button>
         )}
       </AnimatePresence>
+      </div>
+      {handling}
+      </div>
       {etter}
     </li>
   );
@@ -324,18 +332,19 @@ export function Bekreftelse({
               />
             )}
             etter={
-              <>
-                {l.type === "forsinkelsesrente" && (
-                  <RenteFelt linje={l} onEndre={(ny) => onLinjer(linjer.map((x, j) => (j === i ? ny : x)))} />
-                )}
-                <button
-                  type="button"
-                  onClick={() => onLinjer(linjer.filter((_, j) => j !== i))}
-                  className="mt-1 text-meta text-dempet underline decoration-strek underline-offset-2 transition hover:text-blekk"
-                >
-                  Fjern
-                </button>
-              </>
+              l.type === "forsinkelsesrente" && (
+                <RenteFelt linje={l} onEndre={(ny) => onLinjer(linjer.map((x, j) => (j === i ? ny : x)))} />
+              )
+            }
+            handling={
+              <button
+                type="button"
+                aria-label={`Fjern ${KOSTNADSTYPE_ETIKETT[l.type]}`}
+                onClick={() => onLinjer(linjer.filter((_, j) => j !== i))}
+                className="min-h-11 shrink-0 text-meta text-dempet underline decoration-strek underline-offset-2 transition hover:text-blekk"
+              >
+                Fjern
+              </button>
             }
           />
         ))}
@@ -375,7 +384,7 @@ export function Bekreftelse({
         </p>
       )}
       {sumkontroll.status === "avvik" && (
-        <div className="mt-2 rounded-kontroll bg-dom-rod-bg p-3 text-hjelp text-blekk">
+        <div className="mt-2 rounded-kontroll bg-finding-bg p-3 text-hjelp text-blekk">
           <p>
             Tallene går ikke opp. Hovedstol og gebyrer blir{" "}
             {kr(sumkontroll.sum)} kr, men brevet sier {kr(sumkontroll.total)} kr.

@@ -6,6 +6,9 @@ import type { SakStatus, SakUtfall } from "./types";
 import type { GebyrsjekkResultat } from "./gebyr";
 import { stotterUtkast, type Stadium } from "./gjeld.ts";
 import { overLinjer, totalOver } from "./gebyrfunn-visning.ts";
+import { sumavvikFra } from "./sumkontroll.ts";
+import { relevantFrist, type BrevInn, type FristInn } from "./prioritet.ts";
+import { dagerMellom, erHastende } from "./frist.ts";
 
 export type HjemIngressInput = {
   /** Totalt antall saker (aktive + avsluttede). */
@@ -211,4 +214,46 @@ export function muligAvvikTotal(
     }
   }
   return { sum: rundOre(sum), stortSakId };
+}
+
+// --- Flaggene på saksraden (Hjem og Saker) -----------------------------------
+
+/** «Mulig feil» i et lagret gebyrsjekk-resultat: gebyr over sats eller sumavvik. */
+export function harMuligFeil(gebyrsjekk: unknown): boolean {
+  const gs = gebyrsjekk as GebyrsjekkResultat | null | undefined;
+  if (!gs) return false;
+  return !!gs.linjer?.some((l) => l.vurdering === "over") || sumavvikFra(gs) !== null;
+}
+
+export type SaksMerke = {
+  /** Fristen som skal flagges: nær eller nylig utløpt. Ellers null. */
+  frist: string | null;
+  muligFeil: boolean;
+};
+
+/**
+ * Flaggene per sak. Hjem og Saker bruker denne, så en sak får de samme flaggene
+ * begge steder. Avsluttede saker får ingen. «Mulig feil» leses fra nyeste brev
+ * og fra endret hovedstol. En sak som venter på svar flagger fortsatt fristen.
+ */
+export function saksMerker(
+  saker: { id: string; status: SakStatus; hovedstol_avvik?: unknown[] | null }[],
+  frister: FristInn[],
+  brev: (BrevInn & { gebyrsjekk?: unknown })[],
+  idag: string,
+): Map<string, SaksMerke> {
+  const nyeste = nyesteBrevPerSak(brev);
+  return new Map(
+    saker.map((sak) => {
+      if (sak.status === "fullfort") return [sak.id, { frist: null, muligFeil: false }];
+      const valgt = relevantFrist(frister.filter((f) => f.sak_id === sak.id), brev, idag);
+      const dato =
+        valgt && valgt.klasse !== "historikk" && erHastende(dagerMellom(idag, valgt.frist.forfallsdato))
+          ? valgt.frist.forfallsdato
+          : null;
+      const muligFeil =
+        harMuligFeil(nyeste.get(sak.id)?.gebyrsjekk) || (sak.hovedstol_avvik?.length ?? 0) > 0;
+      return [sak.id, { frist: dato, muligFeil }];
+    }),
+  );
 }

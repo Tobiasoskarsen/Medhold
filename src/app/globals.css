@@ -7,8 +7,9 @@
  * Medhold designsystem — Retning B (lys) / Retning C (mørk),
  * MEDHOLD_RETNING_B_ARBEIDSORDRE §2. Skjermene bruker KUN tokenene under via
  * Tailwind-utilities (`bg-bakgrunn`, `text-blekk`, `border-kant` …).
- * Fargeregler: gull KUN ved medhold (+ ordmerkets siste trinn), dom-rod KUN
- * for funn og hastende frister. Heltekortet er hvitt og aldri rødt; fjordgrønn
+ * Fargeregler: gull KUN ved medhold (+ ordmerkets siste trinn), dom-rod for
+ * frister (og feilmeldinger/sletting), finding for «Mulig feil».
+ * Heltekortet er hvitt og aldri rødt; fjordgrønn
  * brukes på primærknapper, initialer og aktiv fane. Kreditor-tintene (--tint-N)
  * brukes bare på den runde initial-sirkelen.
  */
@@ -32,6 +33,8 @@
   --dom-rod-bg: #fbe9df;
   --varsel-bg: #fbe9df;
   --varsel-tekst: #b8400f;
+  --finding: #7d5710;
+  --finding-bg: #f8edd2;
   --gull: #86601a;
   --gull-bg: #f5ecd8;
   --gull-tekst: #ffffff;
@@ -96,6 +99,8 @@
   --dom-rod-bg: #2a1913;
   --varsel-bg: #2a1913;
   --varsel-tekst: #ff9a78;
+  --finding: #d9b25e;
+  --finding-bg: #2b2516;
   --gull: #d9b25e;
   --gull-bg: #2b2516;
   --gull-tekst: #1a1408;
@@ -159,6 +164,8 @@
   --color-dom-rod-bg: var(--dom-rod-bg);
   --color-varsel-bg: var(--varsel-bg);
   --color-varsel-tekst: var(--varsel-tekst);
+  --color-finding: var(--finding);
+  --color-finding-bg: var(--finding-bg);
   --color-gull: var(--gull);
   --color-gull-bg: var(--gull-bg);
   --color-gull-tekst: var(--gull-tekst);
@@ -238,6 +245,18 @@ body {
   font-feature-settings: "tnum" 0;
   background: var(--bakgrunn);
   color: var(--blekk);
+}
+
+/* Fast toppfelt: stopper under statuslinjen (safe-area) og dekker stripen over,
+   så innhold ikke vises der. */
+.toppfelt { top: env(safe-area-inset-top, 0px); }
+.toppfelt::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bakgrunn);
 }
 
 /* Eyebrow — liten, uppercase, dempet etikett (gruppetitler på Meg m.m.). */

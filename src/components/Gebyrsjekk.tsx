@@ -76,7 +76,7 @@ export function Gebyrsjekk({
             <Utregning
               key={i}
               rader={(sats && utregningRaderForLinje(l, sats, hovedstol)) || []}
-              uthevetFarge="dom-rod"
+              uthevetFarge="finding"
               kildelinje={kildelinje}
               className="mt-3"
             />

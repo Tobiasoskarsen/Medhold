@@ -18,10 +18,11 @@ export function SakOgFrister({ sakNavn, frister, fristfunn, alvorlig, harMatch, 
       {alvorlig && <p role="alert" className="mb-3 rounded-kontroll bg-dom-rod-bg p-3 text-hjelp text-blekk">Brevet er markert med et alvorlig varsel. Lagre brevet i saken for å finne varselet og hjelpetilbudene.</p>}
       <details className="rounded-kort border border-strek bg-flate px-4 py-3" open={harMatch || kort}>
         <summary className="min-h-11 cursor-pointer rounded-liten text-hjelp font-semibold text-blekk focus-visible:outline-2 focus-visible:outline-aksent">
-          Sak, frister og huskeliste
-          <span className="mt-1 block text-meta font-normal text-dempet">{sakNavn} · {datoer.length ? `${datoer.length} ${datoer.length === 1 ? "valgt frist" : "valgte frister"}` : "Ingen frister valgt for lagring"}</span>
-          {datoer[0] && <span className="mt-1 block text-meta font-normal text-dempet">Neste valgte frist: {formaterKortDato(datoer[0])}</span>}
-          {kreverBekreftelse && <span className="mt-1 block text-meta font-semibold text-blekk">Se særskilte valg og bekreftelser nedenfor.</span>}
+          <span className="min-w-0 flex-1">
+            Sak, frister og huskeliste
+            <span className="mt-1 block text-meta font-normal text-dempet">{sakNavn} · {datoer.length ? `${datoer.length} ${datoer.length === 1 ? "valgt frist" : "valgte frister"}, neste ${formaterKortDato(datoer[0])}` : "Ingen frister valgt for lagring"}</span>
+            {kreverBekreftelse && <span className="mt-1 block text-meta font-semibold text-blekk">Se særskilte valg og bekreftelser nedenfor.</span>}
+          </span>
         </summary>
         <p className="mt-2 text-meta text-dempet">Bare valgte frister og steg registreres når brevet lagres.</p>
         {children}

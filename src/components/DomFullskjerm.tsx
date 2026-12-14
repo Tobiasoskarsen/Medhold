@@ -7,6 +7,7 @@
 // farge uavhengig av appens tema, i likhet med gull (#d9b25e).
 import { useEffect, useRef } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { Receipt } from "lucide-react";
 import { kr, overLinjer, totalOver, funnOrd } from "@/lib/gebyrfunn-visning";
 import type { GebyrsjekkResultat } from "@/lib/gebyr";
 import { formaterDato } from "@/lib/dato";
@@ -53,7 +54,7 @@ export function DomFullskjerm({
       <m.div
         role="dialog"
         aria-modal="true"
-        aria-label="Gebyrfunn"
+        aria-label="Mulig feil"
         className="fixed inset-0 z-50 flex flex-col items-center justify-center px-8 text-center"
         style={{ background: "#103c38" }}
         initial={{ opacity: 0 }}
@@ -79,7 +80,7 @@ export function DomFullskjerm({
           className="flex size-[120px] items-center justify-center rounded-full text-[44px] font-bold"
           style={{ border: "3px solid #d9b25e", color: "#d9b25e" }}
         >
-          §
+          <Receipt className="size-12" strokeWidth={2} aria-hidden />
         </m.div>
 
         <m.p
@@ -89,7 +90,7 @@ export function DomFullskjerm({
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: delay.tekst }}
         >
-          Funnet av gebyrsjekken
+          Mulig feil funnet av gebyrsjekken
         </m.p>
 
         <m.p

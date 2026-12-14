@@ -37,7 +37,7 @@ export function AnnotertBrev({
           aria-describedby={åpen ? popoverId : undefined}
           className={`trykk rounded px-0.5 underline decoration-dotted underline-offset-2 ${
             erFunn
-              ? "bg-dom-rod-bg text-dom-rod decoration-dom-rod"
+              ? "bg-finding-bg text-finding decoration-finding"
               : "bg-strek/60 text-blekk decoration-dempet"
           }`}
         >

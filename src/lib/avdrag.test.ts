@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { beregnAvdrag } from "./avdrag.ts";
+import { kontrollerAvdragsforslag } from "./avdrag-server.ts";
 
 test("øre beholdes i total og siste avdrag", () => {
   for (const [total, maaned] of [[10119.50, 600], [3243.20, 500.10], [0.50, 600]]) {
@@ -73,3 +74,13 @@ test("total 0 → tomt forslag", () => {
     sisteAvdrag: 0,
   });
 });
+
+test("dato for første betaling følger med planen, ugyldig dato avvises", () => {
+  const plan = beregnAvdrag(3000, 500);
+  const ok = kontrollerAvdragsforslag(3000, { ...plan, forsteBetaling: "2026-12-28" });
+  assert.equal(ok.ok && ok.avdrag?.forsteBetaling, "2026-12-28");
+  for (const dato of ["2027-02-31", "snart", 20261228]) {
+    assert.equal(kontrollerAvdragsforslag(3000, { ...plan, forsteBetaling: dato }).ok, false);
+  }
+});
+

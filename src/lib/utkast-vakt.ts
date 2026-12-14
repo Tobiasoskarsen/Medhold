@@ -410,7 +410,7 @@ export type VaktGrunnlag = {
     }[];
   } | null;
   ubestridt: number | null;
-  avdrag: { manedsbelop: number; antallMandeder: number; sisteAvdrag: number } | null;
+  avdrag: { manedsbelop: number; antallMandeder: number; sisteAvdrag: number; forsteBetaling?: string } | null;
   detaljer: string;
   brevdato: string | null;
   fristdato: string | null;
@@ -466,7 +466,7 @@ export function byggVaktFakta(g: VaktGrunnlag): VaktFakta {
       belop: g.avdrag
         ? tall(g.avdrag.manedsbelop, g.avdrag.antallMandeder, g.avdrag.sisteAvdrag)
         : [],
-      datoer: [],
+      datoer: g.avdrag?.forsteBetaling ? [g.avdrag.forsteBetaling] : [],
     },
     idag: { belop: [], datoer: [g.idag] },
   };

@@ -1,22 +1,19 @@
 import { Plus } from "lucide-react";
 import { NavLenke as Link } from "@/components/NavLenke";
-import { brukGruppering, saksGrupper } from "@/lib/oversikt";
+import { brukGruppering, saksGrupper, saksMerker } from "@/lib/oversikt";
 import { createClient } from "@/lib/supabase/server";
 import { Skjermramme, Primærknapp, Sekvens, SekvensDel } from "@/components/ui";
 import { TomKonvolutt } from "@/components/illustrasjoner/TomKonvolutt";
 import { AktivSaksliste } from "./AktivSaksliste";
 import { AvsluttedeListe } from "./AvsluttedeListe";
 import { GruppertSaksliste, type Gruppe, type GruppeRad } from "./GruppertSaksliste";
-import { STADIUM_ETIKETT, type Stadium } from "@/lib/gjeld";
-import { formaterBelop } from "@/lib/format";
+import type { Stadium } from "@/lib/gjeld";
 import { dagerTil, idagOslo } from "@/lib/dato";
 import { rangerSaker } from "@/lib/prioritet";
 import { erHastende, fristChipTekst } from "@/lib/frist";
-import { STATUS_ETIKETT, type SakStatus, type SakUtfall } from "@/lib/types";
-import type { GebyrsjekkResultat } from "@/lib/gebyr";
+import type { SakStatus, SakUtfall } from "@/lib/types";
 import { ProfilKnapp } from "@/components/ProfilKnapp";
 import { initialerFra } from "@/lib/tint";
-import { sumavvikFra } from "@/lib/sumkontroll";
 import type { HovedstolAvvik } from "@/lib/hovedstol-konsistens";
 
 type SakRad = {
@@ -75,6 +72,7 @@ export default async function KravListePage() {
     brevdato: string | null;
     opprettet: string;
     alvorlig: boolean;
+    gebyrsjekk: unknown;
   }[];
 
   // Samme rangering som Hjem (lib/prioritet.ts). En gammel utløpt frist vises
@@ -86,17 +84,9 @@ export default async function KravListePage() {
     if (r.frist && r.klasse !== "historikk") nesteFrist.set(r.sak.id, r.frist.forfallsdato);
   }
 
-  // Nyeste brev er først (DB-sortert) → første treff per sak_id holdes.
-  const harFunnPerSak = new Map<string, boolean>();
-  for (const b of brevData ?? []) {
-    if (harFunnPerSak.has(b.sak_id)) continue;
-    const gs = b.gebyrsjekk as GebyrsjekkResultat | null;
-    // §-markøren gjelder både gebyrfunn og sumavvik (Del B.2).
-    harFunnPerSak.set(
-      b.sak_id,
-      !!gs?.linjer.some((l) => l.vurdering === "over") || sumavvikFra(gs) !== null,
-    );
-  }
+  // Flaggene på radene: samme regel som på Hjem.
+  const merker = saksMerker(saker, frister, brevRader, idagOslo());
+  const merke = (id: string) => merker.get(id) ?? { frist: null, muligFeil: false };
 
   // Nærmeste åpne frist først; saker uten frist etter, sortert på sist_endret
   // (stabil sort — sakene er allerede i sist_endret-rekkefølge fra spørringen).
@@ -120,43 +110,24 @@ export default async function KravListePage() {
       navn: sak.kreditor ?? sak.tittel,
       saksnummer: sak.saksnummer,
       delNavn: !sak.opprinnelig_kreditor,
-      belop: formaterBelop(sak.belop_totalt),
-      stadiumEtikett: sak.stadium ? STADIUM_ETIKETT[sak.stadium] : null,
-      frist: nesteFrist.get(sak.id) ?? null,
+      belop: sak.belop_totalt,
+      stadium: sak.stadium,
       status: sak.status,
       utfall: sak.utfall,
-      harFunn: harFunnPerSak.get(sak.id) ?? false,
-      harHovedstolAvvik: (sak.hovedstol_avvik?.length ?? 0) > 0,
+      ...merke(sak.id),
     };
   }
 
-  // Gruppert visning (kun brukt over terskelen, se lenger ned): raden inni
-  // en åpnet gruppe. Kreditornavnet er allerede gruppens overskrift, så
-  // radens egen tittel er saksnummeret når det finnes, ellers stadiet.
+  // Gruppert visning (kun brukt over terskelen, se lenger ned): raden inni en
+  // åpnet gruppe. Saksnummeret skiller sakene fra hverandre.
   function gruppeRad(sak: SakRad): GruppeRad {
-    const frist = nesteFrist.get(sak.id) ?? null;
-    const dagerIgjen = frist ? dagerTil(frist) : null;
-    const hastende = dagerIgjen != null && erHastende(dagerIgjen);
-    const stadiumTekst = sak.stadium ? STADIUM_ETIKETT[sak.stadium] : null;
-    const fristTekst = dagerIgjen != null ? fristChipTekst(dagerIgjen) : null;
-    const tittel = sak.saksnummer
-      ? `Sak #${sak.saksnummer}`
-      : (stadiumTekst ?? "Krav");
-    const underDeler = sak.saksnummer
-      ? [stadiumTekst, fristTekst].filter(Boolean)
-      : [
-          fristTekst ??
-            (sak.status === "venter_pa_svar"
-              ? STATUS_ETIKETT.venter_pa_svar
-              : null),
-        ].filter(Boolean);
     return {
       id: sak.id,
-      tittel,
-      underTekst: underDeler.length > 0 ? (underDeler.join(" · ") as string) : null,
-      hastende,
+      navn: sak.kreditor ?? sak.tittel,
+      saksnummer: sak.saksnummer,
+      stadium: sak.stadium,
       belop: sak.belop_totalt,
-      harFunn: harFunnPerSak.get(sak.id) ?? false,
+      ...merke(sak.id),
     };
   }
 
@@ -196,7 +167,7 @@ export default async function KravListePage() {
         navn,
         saker: rader,
         samletBelop: samletBelop > 0 ? samletBelop : null,
-        harFunn: rader.some((r) => r.harFunn),
+        muligFeil: rader.some((r) => r.muligFeil),
         fristTekst:
           minDager != null && erHastende(minDager)
             ? fristChipTekst(minDager)

@@ -13,14 +13,14 @@ import type { UtregningRad } from "@/lib/gebyr";
 export function Utregning({
   rader,
   kildelinje,
-  /** Farge på den uthevede (siste) raden — dom-rod kun ved et ekte «over»-funn. */
+  /** Farge på den uthevede (siste) raden — finding kun ved et ekte «over»-funn. */
   uthevetFarge = "noytral",
   trigger = "Hvordan regnet vi dette ut?",
   className = "",
 }: {
   rader: UtregningRad[];
   kildelinje?: ReactNode;
-  uthevetFarge?: "dom-rod" | "noytral";
+  uthevetFarge?: "finding" | "noytral";
   trigger?: string;
   className?: string;
 }) {
@@ -66,8 +66,8 @@ export function Utregning({
                     className={`shrink-0 tabular-nums ${
                       r.uthevet
                         ? `font-semibold ${
-                            uthevetFarge === "dom-rod"
-                              ? "text-dom-rod"
+                            uthevetFarge === "finding"
+                              ? "text-finding"
                               : "text-blekk"
                           }`
                         : "text-blekk"

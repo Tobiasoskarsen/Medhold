@@ -592,8 +592,10 @@ export function LeggTilBrevFlyt({
             <>
               <div className="mt-6 flex flex-col gap-3">
                 <Primærknapp onClick={() => kameraInput.current?.click()}>
-                  <Camera className="mr-2 size-5" aria-hidden />
-                  Ta bilde
+                  <span className="flex items-center justify-center gap-2">
+                    <Camera className="size-5" aria-hidden />
+                    Ta bilde
+                  </span>
                 </Primærknapp>
                 <Primærknapp variant="stille" onClick={() => filInput.current?.click()}>
                   Last opp fil
